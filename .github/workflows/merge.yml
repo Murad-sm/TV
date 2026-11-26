@@ -1,0 +1,28 @@
+name: merge
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Birləşdir
+        run: |
+          echo "#EXTM3U" > all.m3u
+          for c in az ru tr; do
+            U=$(echo $c | tr a-z A-Z)
+            curl -sL https://iptv-org.github.io/iptv/countries/$c.m3u \
+              | grep -v '^#EXTM3U' \
+              | sed "s/group-title=\"/group-title=\"$U - /" >> all.m3u
+          done
+      - name: Yüklə
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add all.m3u
+          git commit -m update || exit 0
+          git push
